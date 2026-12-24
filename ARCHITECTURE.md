@@ -77,7 +77,7 @@ A body is a keypair, a manifest and a tick. The agent's identity is the repo, no
 
 ## Layer 1: the substrate
 
-**Status: built and tested here.** `tick.sh`, `pre-receive`, `test.sh` (72 checks, passing
+**Status: built and tested here.** `tick.sh`, `pre-receive`, `test.sh` (73 checks, passing
 under dash and bash). `agent-exec.sh` is a reference executor: it compiles the task's window,
 hands it to the agent command, and keeps it beside the result; the tick then records the
 window's blob hash as a `Window:` trailer on the done commit.
@@ -527,7 +527,7 @@ where people or other systems are the environment.
 
 | # | Piece | Status | Done when |
 |---|---|---|---|
-| 1 | Substrate: tick, pre-receive | **Built, 72 checks** | — |
+| 1 | Substrate: tick, pre-receive | **Built, 73 checks** | — |
 | 2 | Projection: axes, projector, post-receive | **Built, 43 checks** | — |
 | 3 | Log v2: schema, writer to per-body refs, hook rule | **Built, 27 checks** (`jlog.py`, `pre-receive`) | Remaining: backfill the live v0 log from `~/judgment-log.tsv` with `jlog.py append` |
 | 4 | Audit stream: commit-reveal selector, blind tasks, fault drills | **Built, 28 end-to-end checks** (`audit.py`) | — |

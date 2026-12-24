@@ -93,7 +93,7 @@ same intention comes out. No loss at any handoff — that is the bar.
   trusts (SSH signatures only), history that only moves forward.
 - `nexus.py` — the reverse index: hash → coordinates. Spin around any
   blob and see everywhere it occurs.
-- `test.sh` — the substrate harness. 72 checks.
+- `test.sh` — the substrate harness. 73 checks.
 - `project.sh`, `post-receive`, `soul/axes` — derived views; `test-pp.sh`, 43 checks.
 - `jlog.py`, `audit.py`, `gate.py`, `ledger.py`, `gatekeep.py`, `shipgate.py` — perception and
   calibration: judgment logs, the audit stream, the gate, track records, the ship gate.
