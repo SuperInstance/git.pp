@@ -3,6 +3,7 @@
 #   ./test-pp-inc.sh [N]     (N random commits, default 40; AWK selects the awk)
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); N=${1:-40}
+. "$HERE/need.sh"; need git flock "${AWK:-awk}"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 cd "$W" && git init -q -b main . && mkdir soul && cp "$HERE/soul/axes" soul/axes && cp "$HERE/project.sh" .
 printf 'view life  task seq state body part effect\n' >> soul/axes

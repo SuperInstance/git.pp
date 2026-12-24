@@ -11,6 +11,19 @@ interrupting or replacing git. Trees, branches, and forges keep working
 exactly as before. Underneath, the same objects become something else:
 a fact table, a coordinate space, a ledger of intent and effect.
 
+## Run it
+
+Needs git 2.34+, `ssh-keygen`, `flock`, Python 3.8+, and any POSIX `sh` and `awk`.
+
+```sh
+git clone https://github.com/SuperInstance/git.pp.git && cd git.pp
+./test.sh        # builds a throwaway remote and three bodies, then tries to cheat it
+./test-ops.sh    # runs every step of OPERATIONS.md
+```
+
+To stand up a real fleet, follow [OPERATIONS.md](OPERATIONS.md). The hooks are copied into the
+bare repository by hand, so copy them again after you update this checkout.
+
 ## The triad
 
 Three things, decoupled so each evolves independently:
@@ -76,11 +89,12 @@ same intention comes out. No loss at any handoff — that is the bar.
 - `OPERATIONS.md` — standing the fleet up on real machines; every step is run by `test-ops.sh`.
 - `tick.sh` — the mechanical spine: claim, run, receipt. One task per
   tick, push is the lock.
-- `pre-receive` — the hook: one writer per path, intent before effect.
+- `pre-receive` — the hook: one writer per path, signed by a key the parent commit already
+  trusts (SSH signatures only), history that only moves forward.
 - `nexus.py` — the reverse index: hash → coordinates. Spin around any
   blob and see everywhere it occurs.
-- `test.sh` — the substrate harness. 57 checks.
-- `project.sh`, `post-receive`, `soul/axes` — derived views; `test-pp.sh`, 40 checks.
+- `test.sh` — the substrate harness. 72 checks.
+- `project.sh`, `post-receive`, `soul/axes` — derived views; `test-pp.sh`, 43 checks.
 - `jlog.py`, `audit.py`, `gate.py`, `ledger.py`, `gatekeep.py`, `shipgate.py` — perception and
   calibration: judgment logs, the audit stream, the gate, track records, the ship gate.
 - `window.py`, `forecast.py`, `consolidate.py`, `agent-exec.sh` — the agent: compiled windows,
@@ -93,3 +107,7 @@ same intention comes out. No loss at any handoff — that is the bar.
 Playtesting. The gate out: the cold user stops bouncing, the nexus
 holds on real history, the adversarial audit finds no unaddressed
 fatals, the projector builds and verifies. Then it's the real thing.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

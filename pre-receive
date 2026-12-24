@@ -8,13 +8,16 @@
 S=$(mktemp); trap 'rm -f "$S"' EXIT
 Z=$(git hash-object -t tree /dev/null | tr 0-9a-f 0)
 
+TAB=$(printf '\t')
 no()     { echo "rejected: $*" >&2; exit 1; }
 has()    { git cat-file -e "$1" 2>/dev/null; }
 blob()   { git rev-parse -q --verify "$1" 2>/dev/null; }
 policy() { git show "$p:soul/policy" 2>/dev/null | sed -n "s/^$1: *//p"; }
 signer() { # signer <commit> <trust-commit> -> prints the principal, or fails
   git show "$2:soul/allowed_signers" >"$S" 2>/dev/null || return 1
-  set -- $(git -c gpg.ssh.allowedSignersFile="$S" log -1 --format='%G? %GS' "$1" 2>/dev/null)
+  # SSH signatures only: a GPG or X.509 key in this host's keyring is not a key of the fleet
+  set -- $(git -c gpg.program=false -c gpg.openpgp.program=false -c gpg.x509.program=false \
+    -c gpg.ssh.allowedSignersFile="$S" log -1 --format='%G? %GS' "$1" 2>/dev/null)
   [ "${1:-}" = G ] && echo "$2"
 }
 stale()  { # has body $1 gone a full lease without a heartbeat?
@@ -55,9 +58,11 @@ log_ref() { # a body's perception: its own root, append-only, add-only files, si
   for c in $(git rev-list --reverse $range); do
     ! has "$c^2" || no "$c: merge commit"
     [ "$(signer "$c" refs/heads/main)" = "$b" ] || no "$c: not signed by $b"
-    git diff-tree -r --root --no-renames --no-commit-id --raw "$c" | while read -r _ _ _ blob st path; do
+    git diff-tree -r --root --no-renames --no-commit-id --raw "$c" | while IFS="$TAB" read -r meta path; do
+      set -- $meta; mode=$2 blob=$4 st=$5     # split on the tab, so no blank is trimmed off the path
       [ "$st" = A ] || no "$c: $path: judgment files are only ever added"
       case $path in *[!A-Za-z0-9._/-]*) no "$c: $path: unsafe name" ;; *.tsv) ;; *) no "$c: $path: not a .tsv batch file" ;; esac
+      case $mode in 100644 | 100755) ;; *) no "$c: $path: only plain files" ;; esac
       git cat-file blob "$blob" | ${AWK:-awk} -F'\t' -v P="$path" "$JLINE" || exit 1
     done || exit 1
   done
@@ -68,6 +73,9 @@ while read -r old new ref; do
     refs/heads/main) ;;
     refs/heartbeat/*)   # liveness: overwritable, but only by the body it names
       [ "$(signer "$new" refs/heads/main)" = "${ref#refs/heartbeat/}" ] || no "$ref: not signed by its body"
+      # anyone who can push could otherwise replay an old signed commit and make a live body look dead
+      [ "$old" = "$Z" ] || [ "$(git log -1 --format=%ct "$new")" -ge "$(git log -1 --format=%ct "$old")" ] ||
+        no "$ref: older than the beat it replaces"
       continue ;;
     refs/log/judgments/*) log_ref; continue ;;
     *) no "$ref: only main, heartbeats and judgment logs exist" ;;
@@ -84,9 +92,12 @@ while read -r old new ref; do
     ! policy owner | grep -qxF "$who" || continue                                   # owners may write anything
 
     # RULE 3 -- one writer per path. No rename detection: every path is judged on its own.
-    git diff-tree -r --no-renames --name-status "$p" "$c" | while read -r st path; do
+    git diff-tree -r --no-renames --raw "$p" "$c" | while IFS="$TAB" read -r meta path; do
+      set -- $meta; mode=$2 st=$5
       t=${path#*/}
       case $path in *[!A-Za-z0-9._/-]*) no "$path: unsafe name" ;; esac
+      # no symlinks or submodules: a task that is a link would be read from the worker's own disk
+      case $mode in 100644 | 100755 | 000000) ;; *) no "$path: only plain files" ;; esac
       case "$st $path" in
         "A inbox/"*) ;;                                           # anyone may add work
         "D inbox/"*)                                              # ...but it only leaves by being claimed

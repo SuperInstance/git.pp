@@ -3,6 +3,7 @@
 #   ./test.sh            (SH=dash ./test.sh or SH=bash ./test.sh to pick the shell tick.sh runs under)
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); export WORLD="$W/world" SH=${SH:-sh}
+. "$HERE/need.sh"; need git ssh-keygen python3 flock "$SH"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null   # ignore the host's own git/signing setup
 mkdir -p "$WORLD" "$W/keys" "$W/bin"; pass=0; fail=0
 ok()  { pass=$((pass+1)); echo "  ok    $1"; }
@@ -118,6 +119,26 @@ not "any other branch"              git push -q origin HEAD:refs/heads/feature
 not "deleting main"                 git push -q origin :refs/heads/main
 not "someone else's heartbeat"      git push -qf origin HEAD:refs/heartbeat/laptop
 yes "main untouched by all of it"   [ "$(rgit rev-parse main)" = "$H" ]
+echo "4b. hook: names, file kinds, heartbeat age, signature kind"
+fresh kimi; mkdir -p inbox; echo x > "inbox/trailing "
+not "name with a trailing space"    push
+fresh kimi; mkdir -p inbox; ln -s /etc/hostname inbox/peek
+not "a symlink as a task"           push
+fresh kimi; git update-index --add --cacheinfo "160000,$(git rev-parse HEAD),inbox/sub"
+git commit -qS -m gitlink
+not "a gitlink as a task"           git push -q origin HEAD:main
+beat_at() { git push -qf origin "$(GIT_COMMITTER_DATE="$1" git commit-tree -S -m beat "$(git mktree </dev/null)"):refs/heartbeat/kimi"; }
+fresh kimi
+yes "a body may beat"               beat_at "$(date +%s) +0000"
+not "replaying an older heartbeat"  beat_at "1000000000 +0000"
+if command -v gpg >/dev/null 2>&1; then   # a GPG key in the server's keyring is not a fleet key
+  export GNUPGHOME="$W/gnupg"; mkdir -m 700 "$GNUPGHOME"
+  gpg -q --batch --passphrase '' --quick-gen-key 'casey <casey@gpg>' default default never 2>/dev/null
+  gpg_commit() { git -c gpg.format=openpgp -c user.signingkey=casey@gpg commit -qS -m gpg; }
+  fresh mallory; echo "owner: mallory" >> soul/policy; git add -A
+  yes "(a GPG-signed commit can be made)" gpg_commit
+  not "GPG signature posing as the owner" git push -q origin HEAD:main
+else echo "  --    gpg not installed: GPG-signature checks not run"; fi
 fresh kimi; echo "subtask" > inbox/004-sub
 yes "body may add a task"           push
 fresh casey; echo "# reviewed" >> soul/policy
@@ -165,12 +186,29 @@ not "zombie's result was discarded" has done/008-nap
 tick laptop CAPS="cpu gpu" EXEC="$W/bin/echo"
 yes "awake again, it redoes the task" [ "$(who done/008-nap/answer)" = laptop ]
 
+echo "10. what an agent leaves behind"
+exe linker 'ln -s /etc/hostname "$2/peek"; echo ok > "$2/answer"
+git init -q "$2/sub" && git -C "$2/sub" -c user.name=a -c user.email=a@b -c commit.gpgsign=false commit -q --allow-empty -m x && echo y > "$2/sub/file"'
+task 010-link "leave a link"; tick oracle CAPS=cpu EXEC="$W/bin/linker"
+yes "the result still lands"        has done/010-link/answer
+not "the symlink does not"          has done/010-link/peek
+yes "a cloned repo lands as files"  has done/010-link/sub/file
+
 echo "9. a body does not trust the remote either"
 mv "$R/hooks/pre-receive" "$R/hooks/off"; fresh mallory; mkdir -p inbox; echo x > inbox/evil; push >/dev/null 2>&1
 mv "$R/hooks/off" "$R/hooks/pre-receive"; H=$(git -C "$W/kimi" rev-parse refs/verified/main)
 not "tick halts on untrusted history" tick kimi CAPS=cpu EXEC="$W/bin/echo"
 yes "and does not advance"          [ "$(git -C "$W/kimi" rev-parse refs/verified/main)" = "$H" ]
 not "and does not run the task"     has done/evil
+
+if command -v gpg >/dev/null 2>&1; then
+  clone gpgbody kimi; H=$(git -C "$W/gpgbody" rev-parse HEAD)
+  tick gpgbody CAPS=cpu >/dev/null 2>&1   # pins refs/verified/main at the current tip
+  mv "$R/hooks/pre-receive" "$R/hooks/off"; clone x-gpg mallory
+  ( cd "$W/x-gpg" && mkdir -p inbox && echo x > inbox/gpg && git add -A && gpg_commit && git push -q origin HEAD:main )
+  mv "$R/hooks/off" "$R/hooks/pre-receive"
+  not "tick halts on a GPG-signed commit" tick gpgbody CAPS=cpu
+fi
 
 echo; echo "$pass passed, $fail failed  (sh=$SH, $(count) commits on main)"
 if [ -n "${KEEP:-}" ]; then echo "kept: $W"; else rm -rf "$W"; fi; [ "$fail" = 0 ]

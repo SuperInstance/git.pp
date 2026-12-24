@@ -77,7 +77,7 @@ A body is a keypair, a manifest and a tick. The agent's identity is the repo, no
 
 ## Layer 1: the substrate
 
-**Status: built and tested here.** `tick.sh`, `pre-receive`, `test.sh` (61 checks, passing
+**Status: built and tested here.** `tick.sh`, `pre-receive`, `test.sh` (72 checks, passing
 under dash and bash). `agent-exec.sh` is a reference executor: it compiles the task's window,
 hands it to the agent command, and keeps it beside the result; the tick then records the
 window's blob hash as a `Window:` trailer on the done commit.
@@ -119,7 +119,7 @@ lease uses the body's own clock.
 ## Layer 2: projection
 
 **Status: built and tested here.** `soul/axes` (the coordinate grammar), `project.sh` (110
-lines), `post-receive` (4), `test-pp.sh` (40 checks, passing under dash and bash with mawk, gawk
+lines), `post-receive` (4), `test-pp.sh` (43 checks, passing under dash and bash with mawk, gawk
 and busybox awk). `nexus.py` provides the reverse index as a Python tool.
 
 A path such as `claimed/laptop/007` is a point with coordinates (state, body, task), flattened in
@@ -151,7 +151,7 @@ name comparisons in the projector are now forced to strings, with a regression t
 
 **Status: v0 live in `jev-semantic` (a local TSV file, not yet in git). v2 built and tested
 here: `jlog.py` writes and reads per-body log refs, and `pre-receive` enforces the rules below;
-`test-log.sh` passes 23 checks under mawk, gawk and busybox awk, including agreement between the
+`test-log.sh` passes 27 checks under mawk, gawk and busybox awk, including agreement between the
 hook and `jlog.py` on 16 valid and invalid lines.**
 
 ### The judges
@@ -278,7 +278,7 @@ verified like a view.
 ## Layer 5: gates
 
 **Status: built and tested here.** `gate.py` (decision, bound, conformal sets, exploration,
-pricing) and `ledger.py` (track records) have 26 unit tests between them; `test-audit.sh` runs
+pricing) and `ledger.py` (track records) have 25 unit tests between them; `test-audit.sh` runs
 the full loop against the real hook: a judge logs 400 verdicts, the audit stream selects about a
 quarter blind, a human labels them, the ledger scores the judge, and the gate then escalates the
 verdict kind the audits found unreliable while acting on the kind they confirmed.
@@ -359,7 +359,7 @@ Three mechanisms keep labels flowing into the regions the gate avoids:
 
 **Status: built and tested here.** The audit stream and fault drills (`audit.py`), track
 records and the labeller trend (`ledger.py`), and the ship gate with churn, verdict diff,
-polarization monitor and drift decomposition (`shipgate.py`). `test-audit.sh` (28 checks) runs
+polarization monitor and drift decomposition (`shipgate.py`). `test-audit.sh` (36 checks) runs
 them against the real hook; unit tests cover the rest. `shipgate.py` also compares gate
 configurations (`canary`), measures a candidate labeller's independence from a judge
 (`independence`), and names every consumer listed in `soul/consumers` in its reports.
@@ -384,7 +384,7 @@ An auditor body (the Oracle) selects items for audit with a secret seed committe
    proves nothing selected was skipped and nothing was cherry-picked. Lines appended later,
    backdated or not, cannot change the result.
 
-`audit.py` implements all four steps plus `verify`. `test-audit.sh` (17 checks, against the real
+`audit.py` implements all four steps plus `verify`. `test-audit.sh` (36 checks, against the real
 hook) confirms that about the configured share of items is selected, that negative (suppressed)
 verdicts are sampled at the same rate as positive ones, that tasks never show a verdict, and that
 verification catches an auditor who skipped items, one who added a hand-picked item, and a seed
@@ -527,9 +527,9 @@ where people or other systems are the environment.
 
 | # | Piece | Status | Done when |
 |---|---|---|---|
-| 1 | Substrate: tick, pre-receive | **Built, 57 checks** | — |
-| 2 | Projection: axes, projector, post-receive | **Built, 40 checks** | — |
-| 3 | Log v2: schema, writer to per-body refs, hook rule | **Built, 23 checks** (`jlog.py`, `pre-receive`) | Remaining: backfill the live v0 log from `~/judgment-log.tsv` with `jlog.py append` |
+| 1 | Substrate: tick, pre-receive | **Built, 72 checks** | — |
+| 2 | Projection: axes, projector, post-receive | **Built, 43 checks** | — |
+| 3 | Log v2: schema, writer to per-body refs, hook rule | **Built, 27 checks** (`jlog.py`, `pre-receive`) | Remaining: backfill the live v0 log from `~/judgment-log.tsv` with `jlog.py append` |
 | 4 | Audit stream: commit-reveal selector, blind tasks, fault drills | **Built, 28 end-to-end checks** (`audit.py`) | — |
 | 5 | Shadow judgments, exploration, bypass slice | **Built** (`gatekeep.py`): every decision is logged with why, regions and a configuration hash; escalations become review tasks; `agent-exec.sh` gates whatever the agent judged during a task as one batch and keeps `gate.jsonl` with the result | — |
 | 6 | Region gate | **Built, unit and end-to-end tests** (`gate.py`) | Bound reproduces the audit table (60 clean items: 4.9%; 150: 2.0%; 60 with one error: 7.7%) |

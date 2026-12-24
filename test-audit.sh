@@ -3,6 +3,7 @@
 # commit-reveal audit selection, blind labels, ledger, gate, gate operator, fault drills, verification.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d)
+. "$HERE/need.sh"; need git ssh-keygen python3
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null   # ignore the host's own git/signing setup
 mkdir -p "$W/keys"; pass=0; fail=0
 ok()   { pass=$((pass+1)); echo "  ok    $1"; }
