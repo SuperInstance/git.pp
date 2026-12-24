@@ -3,6 +3,7 @@
 # with its own HOME, so the operations guide cannot drift from what works.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d)
+. "$HERE/need.sh"; need bash git ssh-keygen python3 flock
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GITPP="$HERE"
 pass=0; fail=0
 ok()  { pass=$((pass+1)); echo "  ok    $1"; }
@@ -33,7 +34,8 @@ for step in "$W"/step-*; do
     "move the local"*)  [ "$(echo "$out" | tail -1)" = "up to date" ] && ok "  the second sync appends nothing" || bad "  the second sync appends nothing" ;;
     "verify the auditor"*) echo "$out" | grep -q '^ok: 1 selected' && ok "  the audit selected the one judged item and verified" || bad "  audit verify ($out)" ;;
     "gate a batch"*)    echo "$out" | grep -q '"action": "escalate"' && echo "$out" | grep -q '"review": "review-' && ok "  an unaudited judge escalates to a review task" || bad "  gate ($out)" ;;
-    "tick: the agent judges"*) echo "$out" | tail -1 | grep -q '"action": "escalate"' && ok "  the agent's judgment went through the gate" || bad "  exec gate ($out)" ;;
+    # the subject is a new window each run, so the gate's logged bypass (0.5%, by design) can draw it
+    "tick: the agent judges"*) echo "$out" | tail -1 | grep -Eq '"action": "(escalate|bypass)"' && ok "  the agent's judgment went through the gate" || bad "  exec gate ($out)" ;;
     "consolidate memory"*) echo "$out" | grep -q '^ok: bodies/laptop/memory.md follows from main@' && ok "  the memory page verifies" || bad "  memory verify ($out)"
                         echo "$out" | grep -q '^1 task finished, 0 failed.$' && echo "$out" | grep -q '^- hello: said 0.90, world said yes (Brier 0.020)$' \
                           && ok "  it records the task and the resolved forecast" || bad "  memory content ($out)" ;;

@@ -164,7 +164,8 @@ advance() { # advance refs/verified/main along the remote's main, checking every
       git update-ref refs/verified/main "$old"; } || return 0
   for c in $(git rev-list --reverse "$old..refs/remotes/$1/main" 2>/dev/null); do
     git show "$c^:soul/allowed_signers" >"$T/signers" 2>/dev/null &&
-      git -c gpg.ssh.allowedSignersFile="$T/signers" verify-commit "$c" 2>/dev/null || return 0
+      git -c gpg.program=false -c gpg.openpgp.program=false -c gpg.x509.program=false \
+        -c gpg.ssh.allowedSignersFile="$T/signers" verify-commit "$c" 2>/dev/null || return 0
     git update-ref refs/verified/main "$c"
   done
 }

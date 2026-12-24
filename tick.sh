@@ -23,7 +23,8 @@ die() { echo "tick[$ID]: $*" >&2; exit 1; }
 # RULE 5 -- authority is a signature. A commit is trusted only if a key listed in its PARENT's
 # soul/allowed_signers signed it, so nobody can introduce themselves.
 trusted() { git show "$1^:soul/allowed_signers" >"$G/tick.signers" 2>/dev/null &&
-            git -c gpg.ssh.allowedSignersFile="$G/tick.signers" verify-commit "$1" 2>/dev/null; }
+            git -c gpg.program=false -c gpg.openpgp.program=false -c gpg.x509.program=false \
+              -c gpg.ssh.allowedSignersFile="$G/tick.signers" verify-commit "$1" 2>/dev/null; }   # SSH only
 
 # RULE 1 -- the tick is a pure function of the tip. Fetch, verify everything since the last
 # verified tip, then become exactly that tree. refs/verified/main is local; the first run pins it.
@@ -117,6 +118,8 @@ tick() {
   ( exec 9>&- >/dev/null 2>&1; while sleep "$BEAT" && kill -0 $$ 2>/dev/null; do beat; done ) & hb=$!
   "$EXEC" "claimed/$ID/$TASK" "$out" >"$out/log" 2>&1; echo $? >"$out/status"
   kill "$hb" 2>/dev/null
+  # the hook takes plain files only; a link or a nested repository would leave the claim stuck
+  find "$out" \( -type l -o -name .git \) -prune -exec rm -rf {} +
   [ ! -f "$out/window.md" ] || WINDOW=$(git hash-object "$out/window.md")   # what the agent knew, by hash
   act "done $TASK" finish "$out"; rm -rf "$out"     # failure is a result too: it lands in done/ with its status
 }

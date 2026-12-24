@@ -3,6 +3,7 @@
 #   ./test-pp.sh        (AWK=gawk|mawk|"busybox awk" and SH=dash|bash select the implementations used)
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); export WORLD="$W/world" SH=${SH:-sh} AWK="${AWK:-awk}"
+. "$HERE/need.sh"; need git ssh-keygen flock "$SH" "$AWK"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null   # ignore the host's own git/signing setup
 mkdir -p "$WORLD" "$W/keys" "$W/bin"; pass=0; fail=0
 ok()   { pass=$((pass+1)); echo "  ok    $1"; }

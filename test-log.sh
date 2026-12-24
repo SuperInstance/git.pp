@@ -3,6 +3,7 @@
 #   ./test-log.sh       (AWK=gawk|mawk|"busybox awk" selects the awk the hook runs)
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); export AWK="${AWK:-awk}"
+. "$HERE/need.sh"; need git ssh-keygen python3 "$AWK"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null   # ignore the host's own git/signing setup
 mkdir -p "$W/keys"; pass=0; fail=0
 ok()   { pass=$((pass+1)); echo "  ok    $1"; }
@@ -70,6 +71,10 @@ not  "rewriting history"              git push -q -f origin "$(commit -m rewritt
 not  "deleting the log"               git push -q origin :refs/log/judgments/oracle
 idx "$T"; GIT_INDEX_FILE="$W/i" git update-index --add --cacheinfo "100644,$(echo note | git hash-object -w --stdin),notes.md"
 not  "a file that is not a .tsv batch" git push -q origin "$(commit -p "$T" -m note "$(GIT_INDEX_FILE="$W/i" git write-tree)"):refs/log/judgments/oracle"
+batch() { idx "$T"; GIT_INDEX_FILE="$W/i" git update-index --add --cacheinfo "$1,$(printf '%s\n' "$L1" | git hash-object -w --stdin),$2"
+          commit -p "$T" -m batch "$(GIT_INDEX_FILE="$W/i" git write-tree)"; }
+not  "a batch name with a trailing space" git push -q origin "$(batch 100644 '2026/10/09/000002.tsv '):refs/log/judgments/oracle"
+not  "a symlink for a batch"          git push -q origin "$(batch 120000 2026/10/09/000003.tsv):refs/log/judgments/oracle"
 idx "$(git rev-parse origin/main)"; GIT_INDEX_FILE="$W/i" git update-index --add --cacheinfo "100644,$(printf '%s\n' "$L1" | git hash-object -w --stdin),2026/10/09/000000.tsv"
 not  "a log grown out of main's history" git push -q origin "$(commit -p origin/main -m sneaky "$(GIT_INDEX_FILE="$W/i" git write-tree)"):refs/log/judgments/oracle2"
 idx "$T"; GIT_INDEX_FILE="$W/i" git update-index --add --cacheinfo "100644,$(printf '%s\r\n' "$L1" | git hash-object -w --stdin),2026/10/09/000001.tsv"
