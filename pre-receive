@@ -99,6 +99,12 @@ while read -r old new ref; do
       # no symlinks or submodules: a task that is a link would be read from the worker's own disk
       case $mode in 100644 | 100755 | 000000) ;; *) no "$path: only plain files" ;; esac
       case "$st $path" in
+        "A inbox/"*.fx/*)                                         # a record of effects only returns with a reaped task
+          returned=
+          for b in $(git ls-tree --name-only "$p" claimed/); do
+            has "$p:$b/$t" && ! has "$c:$b/$t" && [ "$(blob "$p:$b/$t")" = "$(blob "$c:$path")" ] && returned=1
+          done
+          [ -n "$returned" ] || no "$path: no reaped task had this record" ;;
         "A inbox/"*) ;;                                           # anyone may add work
         "D inbox/"*)                                              # ...but it only leaves by being claimed
           [ "$(blob "$c:claimed/$who/$t")" = "$(blob "$p:$path")" ] || no "$path: removed without claiming it" ;;

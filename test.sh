@@ -139,6 +139,8 @@ if command -v gpg >/dev/null 2>&1; then   # a GPG key in the server's keyring is
   yes "(a GPG-signed commit can be made)" gpg_commit
   not "GPG signature posing as the owner" git push -q origin HEAD:main
 else echo "  --    gpg not installed: GPG-signature checks not run"; fi
+fresh kimi; mkdir -p inbox/099-later.fx; echo paid > inbox/099-later.fx/pay.result
+not "an effect recorded before its task ran" push
 fresh kimi; echo "subtask" > inbox/004-sub
 yes "body may add a task"           push
 fresh casey; echo "# reviewed" >> soul/policy
